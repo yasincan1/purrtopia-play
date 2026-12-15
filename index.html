@@ -150,6 +150,13 @@ header #settings { width: 8.4cqw; height: 8.4cqw; border-radius: 50%; flex: none
   box-shadow: inset 0 .38cqw #fff, inset 0 -.38cqw #f2c98a88, 0 .38cqw #a86b3888, 0 .8cqw 1.1cqw #42251026;
 }
 #album { width: 15.6cqw; flex: none; position: relative }
+#album[data-badge]:not([data-badge=""])::after {
+  content: attr(data-badge); position: absolute; top: -1.4cqw; right: -1.2cqw; z-index: 3;
+  min-width: 5cqw; height: 5cqw; padding: 0 1cqw; border-radius: 5cqw;
+  display: grid; place-items: center; background: #e64545; color: white;
+  border: .38cqw solid #fffef8; font-size: 2.9cqw; font-weight: 1000; line-height: 1;
+  box-shadow: 0 .35cqw .5cqw #6b141455;
+}
 .book { width: 11cqw; height: 11.8cqw; margin: -2.4cqw auto 0; transform: rotate(-8deg) }
 #count {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: -.85cqw; line-height: 1.25;
@@ -302,6 +309,8 @@ h1 { margin: 0 0 4.25cqw; font-size: 6.1cqw; font-weight: 1000; letter-spacing: 
 .entry.locked .pet { opacity: .25 }
 .entry.upcoming { border-color: #e29d36; background: #ffeab7; color: #83512b }
 .entry.upcoming .pet { opacity: .6 }
+.entry.claimable { border-color: #259865; background: linear-gradient(#f3fff7,#d6fae3); color: #166b43; box-shadow: 0 .6cqw #1e7a4f; cursor: pointer }
+.entry.claimable .pet { opacity: .55 }
 .dogs .entry:not(.locked), .dogs .entry.upcoming { background: #eef9ff; border-color: #90c5f6; color: #254a77 }
 .dogs .entry.upcoming { background: #d5eeff; border-color: #479fea }
 #content .choice {
@@ -406,7 +415,8 @@ header .wordmark {display:none}
 .producing .recipeStrip {font-size:2.95cqw;padding-bottom:2.5cqw;letter-spacing:-.09cqw}
 .productionBar {position:absolute;bottom:.85cqw;left:7%;width:86%;height:2cqw;border-radius:2cqw;background:#523469;overflow:hidden}
 .productionBar span {display:block;height:100%;transform-origin:left;background:linear-gradient(#fff483,#ffad16);transition:transform 1s linear}
-.done .recipeStrip {background:linear-gradient(#68d28a,#259865);box-shadow:inset 0 -.6cqw #1a8653,0 -.35cqw #78348e;color:white;text-shadow:0 .32cqw #185a32;padding-bottom:0}
+.done .recipeStrip, .special.ready .recipeStrip {background:linear-gradient(#68d28a,#259865);box-shadow:inset 0 -.6cqw #1a8653,0 -.35cqw #78348e;color:white;text-shadow:0 .32cqw #185a32;padding-bottom:0}
+.special.ready .hybridTime {color:#eafff2;border-left-color:#ffffff55}
 .tile.done .hybridTime {background:#259865;color:white}
 #discovery {
   position:absolute; z-index:30; left:7cqw; width:86cqw; top:37%; pointer-events:none;
@@ -445,6 +455,21 @@ header .wordmark {display:none}
 }
 #orders::-webkit-scrollbar {display:none}
 .order {flex:0 0 28.4cqw; height:25.6cqw; grid-template-rows:1fr 7.4cqw; touch-action:pan-x; cursor:grab}
+.dailyOrder { order: -2 }
+.dailyOrder::before {
+  background: linear-gradient(#f4fffc,#d6f5ec);
+  border-color: #2d8a74; box-shadow: inset 0 0 0 .45cqw #e8fff8, 0 .45cqw .8cqw #1a5c4b24;
+}
+.dailyOrder .prize { background: #1e6e5b; border-color: #c8f7ea; font-size: 2.5cqw; font-weight: 1000 }
+.dailyIcon { display: grid; place-items: center; padding-top: 2cqw; pointer-events: none }
+.dailyIcon svg { width: 13cqw; height: 13cqw; filter: drop-shadow(0 .4cqw .3cqw #1a5c4b2a) }
+.giftOrder { order: -1 }
+.giftOrder::before {
+  background: linear-gradient(#fffdf2,#ffe8b8);
+  border-color: #d98c2b; box-shadow: inset 0 0 0 .45cqw #fff5d4, 0 .45cqw .8cqw #8a521024;
+}
+.giftOrder .prize { background: #c46a18; border-color: #ffe6a8; font-size: 2.55cqw; font-weight: 1000 }
+.giftOrder .ticket { background: linear-gradient(#ffb84d,#e3861b); box-shadow: inset 0 -.55cqw #b5620c, 0 .5cqw #7a4a28; color: white; text-shadow: 0 .3cqw #8c4808 }
 #guide {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 1.5cqw; padding: 0 2cqw;
   font-size: 2.95cqw; line-height: 1.15; color: #5b3078;
@@ -630,14 +655,13 @@ header .wordmark {display:none}
 // Ayrı bir derleme adımı olmadan hem tarayıcıda hem Node testlerinde çalışır.
 const Tahta = (() => {
   const columns = 7, rows = 9, size = columns * rows - 1, max = 9;
-  const maxEnergy = 100, rechargeMs = 60_000, startGems = 1000;
+  const maxEnergy = 100, rechargeMs = 120_000, startGems = 1000;
   const energyPacks = [[10, 25], [35, 100], [100, 300]];
   const dogLevel = 3;
-  const dogsUnlocked = s => progress(s.xp).level >= dogLevel;
   const hybridLevel = 5;
   // [Kedi ve köpek seviyeleri toplamının üst sınırı, üretim süresi (saniye)]
   const productionTimes = [[3,15], [5,30], [7,60], [9,180], [11,300], [13,600], [15,1200], [17,1800], [18,3600]];
-  const discoveryBonus = { coins: 5, xp: 5 };
+  const discoveryBonus = { coins: 5 };
   const adjectives = ["Uykucu", "Çizgili", "Turuncu", "Mavi", "Somurtkan", "Pamuk", "Asil", "Kanatlı", "Kozmik"];
   const nicknames = ["Boncuk", "Fındık", "Kıtır", "Tarçın", "Tombik", "Köpük", "Atlas", "Ayaz", "Köz"];
   const recipes = Array.from({ length: max * max }, (_, index) => {
@@ -649,23 +673,45 @@ const Tahta = (() => {
     return { id: "hybrid_0" + cat + "_0" + dog, index, cat, dog, seconds, rarity, name };
   });
   const byId = new Map(recipes.map(r => [r.id, r]));
+  const levelPoints = [0, 1, 1, 2, 3, 5, 8, 12, 18, 25];
   const hybridCount = s => Object.values(s.collection).reduce((total, count) => total + count, 0);
+  const totalDelivered = s => s.delivered.reduce((sum, n) => sum + n, hybridCount(s));
+  const orderPoints = s => s.points ?? totalDelivered(s);
+  const dogsUnlocked = s => (s.level ?? 1) >= dogLevel;
+
+  function waveTotal(s) {
+    return (s.level ?? 1) >= hybridLevel && s.dogBasket !== null ? menus.length + 3 : menus.length;
+  }
+
+  function waveProgress(s) {
+    const level = s.level ?? 1;
+    const goal = waveTotal(s);
+    const current = (s.waveDone?.length ?? 0) + (s.hybridWaveDone?.length ?? 0);
+    return { level, current, goal };
+  }
+
+  function advanceWave(s) {
+    const { level, current, goal } = waveProgress(s);
+    if (current < goal) return s;
+    const nextLevel = level + 1;
+    const cleared = { ...s, level: nextLevel, waveDone: [], hybridWaveDone: [] };
+    return fillOrders(reserveBasket(addLevelGifts(cleared, level, nextLevel)));
+  }
 
   function reward(level, amount = 1) {
     const cost = amount * 2 ** (level - 1);
-    return { xp: 5 * cost, coins: 5 * cost };
+    return { coins: 5 * cost, points: levelPoints[level] * amount };
   }
 
   // İlk tarif kolaydır. Sonra keşfedilmiş ebeveynlerle en az üretilen tarife öncelik ver.
-  function minimumLevel(xp) {
-    const rank = progress(xp).level;
-    return 1 + [4,6,9,13,18].filter(start => rank >= start).length;
+  function minimumLevel(level) {
+    return 2 + [5, 8, 12, 16, 20].filter(start => level >= start).length;
   }
 
   // Zorluğu kart yenilendiğinde sabitle. Diğer kartların hedefleri değişmesin.
   function renew(s, slot) {
-    const floors = menus.map((_, i) => s.floors?.[i] ?? 1);
-    floors[slot] = minimumLevel(s.xp);
+    const floors = menus.map((_, i) => s.floors?.[i] ?? 2);
+    floors[slot] = minimumLevel(s.level ?? 1);
     return { ...s, floors };
   }
 
@@ -674,7 +720,7 @@ const Tahta = (() => {
   const fieldOf = (s, job) => hybridFields.find(k => s[k] === job);
 
   function offerHybrid(s, slot, mode = "easy") {
-    const rank = progress(s.xp).level;
+    const rank = s.level ?? 1;
     if (s.hybrid || rank < hybridLevel || s.dogBasket === null) return s;
     const limit = rank - hybridLevel + 2;
     const used = new Set(jobs(s).map(j => j.id));
@@ -688,7 +734,7 @@ const Tahta = (() => {
     } else if (mode === "easy") {
       pool.sort((a,b) => count(a)-count(b) || (a.cat+a.dog)-(b.cat+b.dog) || a.index-b.index);
     } else {
-      const threshold = rank <= hybridLevel ? 2 : Math.min(minimumLevel(s.xp) * 2, Math.max(...pool.map(r => r.cat + r.dog)));
+      const threshold = rank <= hybridLevel ? 2 : Math.min(minimumLevel(rank) * 2, Math.max(...pool.map(r => r.cat + r.dog)));
       const tier = r => (count(r) ? 2 : 0) + Number(r.cat + r.dog < threshold);
       pool.sort((a,b) => tier(a)-tier(b) || count(a)-count(b) || (a.cat+a.dog)-(b.cat+b.dog) || a.index-b.index);
     }
@@ -714,12 +760,15 @@ const Tahta = (() => {
     const r = byId.get(job.id);
     const a = reward(r.cat), b = reward(r.dog);
     const first = !s.collection[r.id];
-    const bonus = first ? discoveryBonus : { xp: 0, coins: 0 };
+    const bonus = first ? discoveryBonus : { coins: 0 };
+    const field = fieldOf(s, job);
+    const countsForLevel = !(s.hybridWaveDone ?? []).includes(field);
     return {
       ...r, ...job, kind: "hybrid", first, producing: job.startedAt !== null,
       hasCat: s.cells.includes(r.cat), hasDog: s.cells.includes(-r.dog),
       coins: Math.ceil((a.coins + b.coins) * 1.5) + bonus.coins,
-      xp: Math.ceil((a.xp + b.xp) * 1.5) + bonus.xp
+      points: countsForLevel ? Math.ceil((a.points + b.points) * 1.5) : 0,
+      countsForLevel
     };
   }
 
@@ -737,12 +786,18 @@ const Tahta = (() => {
     const collection = { ...s.collection, [order.id]: (s.collection[order.id] ?? 0) + 1 };
     // Aktif işin silinmesi, keşif ve bütün ödüller tek durum değişikliğidir.
     const field = fieldOf(s, job);
-    const next = { ...s, [field]:null, collection, xp:s.xp+order.xp,
-      coins:s.coins+order.coins };
+    const prevDone = s.hybridWaveDone ?? [];
+    const hybridWaveDone = prevDone.includes(field) ? prevDone : [...prevDone, field];
+    const unclaimed = (s.unclaimed ?? []).slice();
+    if (!s.collection[order.id] && !unclaimed.includes(order.id)) unclaimed.push(order.id);
+    const next = { ...s, [field]:null, collection, unclaimed, hybridWaveDone,
+      coins:s.coins+order.coins, points:orderPoints(s)+order.points,
+      daily: { ...bumpDaily(s, "orders", now), specials: (ensureDaily(s, now).specials ?? 0) + 1 } };
     for (const key of hybridFields) {
       if (next[key]) next[key] = {...next[key],orderId: next[key].id+"-"+(hybridCount(next)+1)};
     }
-    return order.slot < menus.length ? renew(next,order.slot) : next;
+    const updated = order.slot < menus.length ? renew(next,order.slot) : next;
+    return advanceWave(updated);
   }
 
   function validHybrids(s) {
@@ -751,7 +806,7 @@ const Tahta = (() => {
     const known = r => r && r.cat <= s.discovered && r.dog <= s.dogDiscovered;
     if (!entries.every(([id, n]) => known(byId.get(id)) && counter(n) && n > 0) || !counter(hybridCount(s))) return false;
     const job = s.hybrid;
-    if (progress(s.xp).level < hybridLevel || s.dogBasket === null) return !entries.length && job === null;
+    if ((s.level ?? 1) < hybridLevel || s.dogBasket === null) return !entries.length && job === null;
     if (job === null) return true;
     const r = byId.get(job?.id);
     if (!r || r.cat > s.discovered || r.dog > Math.max(1, s.dogDiscovered) ||
@@ -762,17 +817,17 @@ const Tahta = (() => {
   // Hücrede 0 boş, 1…9 kedi, -1…-9 köpek. Mutlak değer hayvanın seviyesi.
   // Her sütun kendi sırasında ilerler. Satırlar [seviye, adet].
   const menus = [
-    [[2, 1], [1, 1], [2, 1], [3, 1]],
+    [[2, 1], [3, 1], [2, 1], [3, 1]],
     [[3, 1], [2, 1], [3, 1], [4, 1]],
     [[4, 1], [5, 1], [4, 1], [6, 1], [5, 1], [7, 1], [6, 1], [8, 1], [7, 1], [9, 1]]
   ];
   const baseSlots = menus.length;
   const dogMenus = [
-    [[1, 1], [2, 1], [1, 1], [2, 1], [3, 1]],
+    [[2, 1], [3, 1], [2, 1], [3, 1], [4, 1]],
     [[2, 1], ...menus[1]],
     [[3, 1], ...menus[2]]
   ];
-  const newOrders = () => ({ xp: 0, coins: 0, delivered: Array(baseSlots).fill(0) });
+  const newOrders = () => ({ level: 1, coins: 0, points: 0, delivered: Array(baseSlots).fill(0), waveDone: [], hybridWaveDone: [] });
   const newDogs = () => ({ dogDiscovered: 0, dogBasket: null, rotations: Array(baseSlots).fill(0) });
   const counter = n => Number.isSafeInteger(n) && n >= 0;
   const validIndex = i => Number.isInteger(i) && i >= 0 && i <= size;
@@ -786,7 +841,7 @@ const Tahta = (() => {
     // Kedi sepeti ortada (pos 31), iki Uykucu hemen yanında (pos 30 ve pos 32).
     cells[30] = cells[31] = 1;
     return { version: 5, cells, basket: 31, discovered: 1, sound: true, energy: maxEnergy, nextEnergyAt: null,
-      gems: startGems, locked: { ...defaultLocked }, hybrid: null, collection: {},
+      gems: startGems, locked: { ...defaultLocked }, gifts: [], unclaimed: [], hybrid: null, collection: {},
       ...newOrders(), ...newDogs() };
   };
 
@@ -801,6 +856,12 @@ const Tahta = (() => {
       if (s.version < 4) Object.assign(s, newDogs());
       if (s.version < 5) Object.assign(s, { version: 5, hybrid: null, collection: {} });
       delete s.hearts;
+      if (s.points === undefined) s.points = totalDelivered(s);
+      if (!counter(s.points)) return null;
+      if (s.level === undefined) s.level = progress(s.points).level;
+      if (!Number.isInteger(s.level) || s.level < 1) return null;
+      if (s.waveDone === undefined) s.waveDone = [];
+      if (s.hybridWaveDone === undefined) s.hybridWaveDone = [];
       if (s.gems === undefined) s.gems = startGems;
       if (!counter(s.coins) || !counter(s.gems) || !Array.isArray(s.delivered) ||
           ![baseSlots, 6].includes(s.delivered.length) || !s.delivered.every(counter)) return null;
@@ -808,8 +869,6 @@ const Tahta = (() => {
         s.delivered = s.delivered.slice(0, baseSlots);
         if (Array.isArray(s.rotations)) s.rotations = s.rotations.slice(0, baseSlots);
       }
-      // Önceki sürümde tüm altınlar siparişlerden kazanılıyordu.
-      if (s.xp === undefined) s.xp = s.coins;
       if (s.floors !== undefined) {
         if (!Array.isArray(s.floors) || ![baseSlots, 6].includes(s.floors.length) ||
             !s.floors.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) return null;
@@ -818,7 +877,6 @@ const Tahta = (() => {
       if (s.hybrid && s.hybrid.slot >= baseSlots) s.hybrid = { ...s.hybrid, slot: baseSlots };
       if (s.second && s.second.slot >= baseSlots) s.second = { ...s.second, slot: baseSlots + 1 };
       if (s.third && s.third.slot >= baseSlots) s.third = { ...s.third, slot: baseSlots + 2 };
-      if (!counter(s.xp)) return null;
       if (!counter(s.dogDiscovered) || s.dogDiscovered > max ||
           !s.cells.every(n => Number.isInteger(n) && n >= -s.dogDiscovered && n <= s.discovered) ||
           !Array.isArray(s.rotations) || s.rotations.length !== s.delivered.length ||
@@ -858,6 +916,10 @@ const Tahta = (() => {
         }
         s.locked = locked;
       } else if (!s.locked || typeof s.locked !== "object" || Array.isArray(s.locked)) return null;
+      if (s.gifts === undefined) s.gifts = [];
+      else if (!Array.isArray(s.gifts) || !s.gifts.every(n => Number.isInteger(n) && n !== 0 && Math.abs(n) <= max)) return null;
+      if (s.unclaimed === undefined) s.unclaimed = [];
+      else if (!Array.isArray(s.unclaimed) || !s.unclaimed.every(k => typeof k === "string")) return null;
       return reserveBasket(s);
     } catch { return null; }
   }
@@ -871,7 +933,10 @@ const Tahta = (() => {
       s = { ...s, cells };
     }
     if (dogsUnlocked(s) && s.dogBasket === null && s.cells.length === size) {
-      const free = s.cells.lastIndexOf(0);
+      let free = -1;
+      for (let i = s.cells.length - 1; i >= 0; i--) {
+        if (!s.cells[i] && !working(s, i) && !lockedAt(s, i)) { free = i; break; }
+      }
       if (free < 0) return s;
       const cells = s.cells.slice();
       cells.splice(free, 1);
@@ -922,6 +987,25 @@ const Tahta = (() => {
     return { ...s, cells, [dog ? "dogBasket" : "basket"]: basket };
   }
 
+  function markDiscovered(s, animal) {
+    const lv = Math.abs(animal), dog = animal < 0, album = dog ? "dogDiscovered" : "discovered";
+    if (lv <= s[album]) return {};
+    const unclaimed = (s.unclaimed ?? []).slice();
+    for (let n = s[album] + 1; n <= lv; n++) {
+      const k = (dog ? "d" : "c") + n;
+      if (!unclaimed.includes(k)) unclaimed.push(k);
+    }
+    return { [album]: lv, unclaimed };
+  }
+
+  function claimDiscovery(s, key, now = Date.now()) {
+    if (!s.unclaimed?.includes(key)) return null;
+    const ready = recharge(s, now);
+    const energy = ready.energy + 1;
+    const unclaimed = s.unclaimed.filter(k => k !== key);
+    return { ...ready, energy, nextEnergyAt: energy >= maxEnergy ? null : ready.nextEnergyAt, unclaimed };
+  }
+
   function move(s, from, to, now = Date.now()) {
     if (working(s,to) || lockedAt(s,from) || !validIndex(from) || !validIndex(to) || from >= s.cells.length || to >= s.cells.length || from === to) return null;
     const a = s.cells[from], b = s.cells[to];
@@ -934,8 +1018,9 @@ const Tahta = (() => {
       cells[to] = a + Math.sign(a);
       const locked = { ...s.locked };
       delete locked[position(s, to)];
-      const album = a < 0 ? "dogDiscovered" : "discovered";
-      return reserveBasket({ ...s, cells, locked, [album]: Math.max(s[album], Math.abs(cells[to])) });
+      const d = ensureDaily(s, now);
+      return reserveBasket({ ...s, cells, locked, ...markDiscovered(s, cells[to]),
+        daily: { ...d, merges: (d.merges ?? 0) + 1, specials: (d.specials ?? 0) + 1 } });
     }
     // Hazırlanan melez yalnızca boş kareye taşınır. Süre ve sipariş aynı kalır.
     if (working(s,from)) {
@@ -955,8 +1040,8 @@ const Tahta = (() => {
     const cells = s.cells.slice();
     cells[from] = 0;
     cells[to] = b ? a + Math.sign(a) : a;
-    const album = a < 0 ? "dogDiscovered" : "discovered";
-    return reserveBasket({ ...s, cells, [album]: Math.max(s[album], Math.abs(cells[to])) });
+    return reserveBasket({ ...s, cells, ...markDiscovered(s, cells[to]),
+      ...(b ? { daily: bumpDaily(s, "merges", now) } : {}) });
   }
 
   // Sonraki dolumun mutlak zamanı, oyun kapalıyken geçen kesik dakikayı da korur.
@@ -990,14 +1075,19 @@ const Tahta = (() => {
     const cells = s.cells.slice();
     cells[slot] = dog ? -1 : 1;
     const energy = ready.energy - 1;
-    return { ...ready, cells, dogDiscovered: dog ? Math.max(1, s.dogDiscovered) : s.dogDiscovered,
+    return { ...ready, cells, ...(dog ? markDiscovered(ready, -1) : {}),
       energy, nextEnergyAt: energy >= maxEnergy ? null : (ready.nextEnergyAt ?? now + rechargeMs) };
   }
 
-  function progress(xp) {
-    // Seviye n için bir sonraki eşik 30*n XP.
-    const level = Math.floor((1 + Math.sqrt(1 + 8 * xp / 30)) / 2);
-    return { level, current: xp - 15 * level * (level - 1), goal: 30 * level };
+  function progress(total) {
+    // 1. seviye: 5, 2-10. seviye: 10, 11-20. seviye: 12, 21+: 15 puan.
+    let level = 1, rem = total;
+    while (true) {
+      const goal = level === 1 ? 5 : level <= 10 ? 10 : level <= 20 ? 12 : 15;
+      if (rem < goal) return { level, current: rem, goal };
+      rem -= goal;
+      level++;
+    }
   }
 
   function order(s, slot, used) {
@@ -1018,16 +1108,16 @@ const Tahta = (() => {
     const menu = dog ? dogMenus[slot] : menus[slot];
     const index = dog ? dogsDelivered : serial - dogsDelivered;
     const [base, amount] = menu[index % menu.length];
-    const floor = s.floors?.[slot] ?? 1;
-    // Keşfedilen + 1 (Sıradaki) üstündeki kilitli hayvanlar sipariş olarak gelmesin.
-    const cap = Math.min(max, (dog ? s.dogDiscovered : s.discovered) + 1);
-    let level = Math.min(cap, Math.max(base, floor + Number(floor >= 3 && (slot === 2 || slot === 4))));
+    const floor = s.floors?.[slot] ?? 2;
+    // 1. seviye (Uykucu / Labrador) sipariş olarak gelmez; üst sınır keşfedilen + 1 (Sıradaki).
+    const cap = Math.max(2, Math.min(max, (dog ? s.dogDiscovered : s.discovered) + 1));
+    let level = Math.min(cap, Math.max(2, base, floor + Number(floor >= 3 && (slot === 2 || slot === 4))));
     let animal = dog ? -level : level;
     // Aynı anda iki normal kart aynı hayvanı istemesin.
     if (used.has(animal)) {
       for (let d = 1; d < max; d++) {
         for (const cand of [level + d, level - d]) {
-          if (cand >= 1 && cand <= cap && !used.has(dog ? -cand : cand)) {
+          if (cand >= 2 && cand <= cap && !used.has(dog ? -cand : cand)) {
             level = cand;
             animal = dog ? -cand : cand;
             d = max;
@@ -1037,9 +1127,11 @@ const Tahta = (() => {
       }
     }
     const available = s.cells.filter(n => n === animal).length;
+    const countsForLevel = !(s.waveDone ?? []).includes(slot);
+    const rew = reward(level, amount);
     return {
       slot, serial, animal, level, amount, available, ready: available >= amount,
-      ...reward(level, amount)
+      coins: rew.coins, points: countsForLevel ? rew.points : 0, countsForLevel
     };
   }
 
@@ -1055,10 +1147,13 @@ const Tahta = (() => {
       while (delivered.length < menus.length) { delivered.push(0); rotations.push(0); }
     }
     delivered[slot]++;
-    const next = { ...s, cells, delivered, rotations, xp: s.xp + current.xp,
-      coins: s.coins + current.coins };
+    const prevDone = s.waveDone ?? [];
+    const waveDone = prevDone.includes(slot) ? prevDone : [...prevDone, slot];
+    const next = { ...s, cells, delivered, rotations, waveDone,
+      coins: s.coins + current.coins, points: orderPoints(s) + current.points,
+      daily: bumpDaily(s, "orders") };
     if (dogsUnlocked(next)) next.rotations[slot]++;
-    return reserveBasket(offerHybrid(renew(next, slot), slot));
+    return advanceWave(reserveBasket(renew(next, slot)));
   }
 
   function pair(s) {
@@ -1093,6 +1188,65 @@ const Tahta = (() => {
     return { ...s, cells };
   }
 
+  const dailyQuests = [
+    { id: "merges", label: "5 birleştirme yap", goal: 5, reward: { energy: 15 }, text: "+15 Enerji" },
+    { id: "orders", label: "3 sipariş teslim et", goal: 3, reward: { coins: 50 }, text: "+50 Altın" },
+    { id: "specials", label: "1 melez veya kilit aç", goal: 1, reward: { gems: 15 }, text: "+15 Elmas" }
+  ];
+  const todayKey = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+  const freshDaily = (now = Date.now()) => ({ day: todayKey(now), merges: 0, orders: 0, specials: 0, claimed: [] });
+  function ensureDaily(s, now = Date.now()) {
+    const day = todayKey(now);
+    return s.daily?.day === day ? s.daily : freshDaily(now);
+  }
+  function bumpDaily(s, field, now = Date.now()) {
+    const d = ensureDaily(s, now);
+    return { ...d, [field]: (d[field] ?? 0) + 1 };
+  }
+  function claimDaily(s, id, now = Date.now()) {
+    const q = dailyQuests.find(x => x.id === id);
+    if (!q) return null;
+    const d = ensureDaily(s, now);
+    if ((d[id] ?? 0) < q.goal || d.claimed.includes(id)) return null;
+    const ready = recharge(s, now);
+    const energy = ready.energy + (q.reward.energy ?? 0);
+    return {
+      ...ready,
+      energy,
+      nextEnergyAt: energy >= maxEnergy ? null : ready.nextEnergyAt,
+      coins: ready.coins + (q.reward.coins ?? 0),
+      gems: ready.gems + (q.reward.gems ?? 0),
+      daily: { ...d, claimed: [...d.claimed, id] }
+    };
+  }
+
+  function levelGift(s, level) {
+    // 5. seviyeden itibaren yalnızca zaten keşfedilmiş kedi/köpeklerden hediye verir.
+    const dog = level % 2 === 0 && s.dogDiscovered > 0;
+    const cap = dog ? s.dogDiscovered : s.discovered;
+    const tier = Math.max(1, Math.min(cap, Math.min(6, Math.floor(level / 2) + 1)));
+    return dog ? -tier : tier;
+  }
+
+  function addLevelGifts(s, beforeLevel, afterLevel) {
+    if (afterLevel <= beforeLevel || afterLevel < hybridLevel) return s;
+    const gifts = (s.gifts ?? []).slice();
+    for (let lv = Math.max(hybridLevel, beforeLevel + 1); lv <= afterLevel; lv++) {
+      gifts.push(levelGift(s, lv));
+    }
+    return { ...s, gifts };
+  }
+
+  function claimGift(s) {
+    if (!s.gifts?.length) return null;
+    const slot = freeSlot(s);
+    if (slot === -1) return null;
+    const [animal, ...gifts] = s.gifts;
+    const cells = s.cells.slice();
+    cells[slot] = animal;
+    return reserveBasket({ ...s, cells, gifts, ...markDiscovered(s, animal) });
+  }
+
   function makeSpace(s) {
     const animal = spaceCandidate(s);
     if (!animal) return null;
@@ -1118,7 +1272,7 @@ const Tahta = (() => {
     store.setItem(key, JSON.stringify(state));
   }
 
-  return { jobs, fillOrders, orderCount: menus.length, working, lockedAt, lockedVisible, freeSlot, progress, position, moveBasket, reserveBasket, sortBoard, columns, size, max, maxEnergy, rechargeMs, startGems, energyPacks, buyEnergy, initial, parse, move, recharge, spawn,
+  return { jobs, fillOrders, orderCount: menus.length, totalDelivered, orderPoints, waveProgress, dailyQuests, ensureDaily, claimDaily, claimGift, claimDiscovery, working, lockedAt, lockedVisible, freeSlot, progress, position, moveBasket, reserveBasket, sortBoard, columns, size, max, maxEnergy, rechargeMs, startGems, energyPacks, buyEnergy, initial, parse, move, recharge, spawn,
     recipes, hybridLevel, hybridOrder, hybridCount, discoveryBonus, finishHybrid,
     order, deliver, pair, spaceCandidate, makeSpace, load, save, dogLevel, dogsUnlocked };
 })();
@@ -1331,8 +1485,7 @@ function refreshEnergy() {
   state = Tahta.recharge(state, now);
   const { energy, nextEnergyAt } = state;
   const seconds = Math.ceil((nextEnergyAt - now) / 1000);
-  const time = nextEnergyAt === null ? "Dolu" :
-    (seconds === 60 ? "01:00" : "00:" + String(seconds).padStart(2, "0"));
+  const time = nextEnergyAt === null ? "Dolu" : duration(seconds);
   $("energyCount").textContent = energy;
   $("energy").classList.toggle("empty", energy === 0);
   $("energy").classList.toggle("full", nextEnergyAt === null);
@@ -1412,6 +1565,29 @@ for (const event of ["pointerup","pointercancel"]) window.addEventListener(event
 rail.addEventListener("wheel",e=>{
   if (Math.abs(e.deltaY)>Math.abs(e.deltaX)) {e.preventDefault();rail.scrollLeft+=e.deltaY}
 },{passive:false});
+const dailyCard = document.createElement("button");
+dailyCard.id = "dailySlot";
+dailyCard.className = "order dailyOrder";
+dailyCard.addEventListener("click", e => {
+  if (!panel && !drag && (!scrolled || !e.detail)) openPanel("daily");
+});
+$("orders").append(dailyCard);
+const giftCard = document.createElement("button");
+giftCard.id = "giftSlot";
+giftCard.className = "order giftOrder";
+giftCard.hidden = true;
+giftCard.addEventListener("click", e => {
+  if (!panel && !drag && (!scrolled || !e.detail)) {
+    const slot = Tahta.freeSlot(state);
+    const next = Tahta.claimGift(state);
+    if (!next) return toast("Tahta dolu. Önce yer aç.");
+    commit(next);
+    draw();
+    tiles[slot].classList.add("new");
+    chime(659, 880, 1046);
+  }
+});
+$("orders").append(giftCard);
 const orderCards = Array.from({length:Tahta.orderCount+3}, (_, slot) => {
   const card = document.createElement("button");
   card.innerHTML = '<svg class="cushion" aria-hidden="true" viewBox="0 0 120 38"><use href="#cushion"/></svg>';
@@ -1425,33 +1601,40 @@ const orderCards = Array.from({length:Tahta.orderCount+3}, (_, slot) => {
 function rewardIcons(order, style) {
   const box = document.createElement("span");
   box.className = style;
-  box.innerHTML = '<span><svg aria-hidden="true" viewBox="0 0 36 36"><use href="#coin"/></svg>+' + order.coins +
-    '</span><span class="xp">+' + order.xp + ' XP</span>';
-  box.setAttribute("aria-label", order.coins + " altın, " + order.xp + " XP");
+  box.innerHTML = '<span><svg aria-hidden="true" viewBox="0 0 36 36"><use href="#coin"/></svg>+' + order.coins + '</span>' +
+    (order.countsForLevel ? '<span class="xp">★+' + order.points + '</span>' : '');
+  box.setAttribute("aria-label", order.coins + " altın" + (order.countsForLevel ? ", seviye siparişi" : ""));
   return box;
 }
 
 function selectOrder(slot) {
   const order = Tahta.order(state, slot);
-  if (order.kind === "hybrid") return hybridReady(order) ? collect(slot) : undefined;
+  if (order.kind === "hybrid") {
+    if (hybridReady(order)) return collect(slot);
+    if (!order.producing && order.hasCat && order.hasDog) {
+      const from = state.cells.indexOf(order.cat), to = state.cells.indexOf(-order.dog);
+      if (from >= 0 && to >= 0) return drop(from, to);
+    }
+    return;
+  }
   if (!order.ready) return;
   const next = Tahta.deliver(state, slot, order.serial);
   if (!next) return;
-  const before = Tahta.progress(state.xp).level;
+  const before = Tahta.waveProgress(state).level;
   firstLayout = false;
   commit(next);
   draw();
-  const after = Tahta.progress(state.xp).level;
+  const after = Tahta.waveProgress(state).level;
   if (after > before) {
     chime(523,659,784,1046,1318);
     if (!reduced.matches) $("rank").animate([{transform:"scale(1)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],500);
     const unlock = before < Tahta.hybridLevel && after >= Tahta.hybridLevel ? " · Melez siparişleri açıldı!" :
       before < Tahta.dogLevel && after >= Tahta.dogLevel ? " · Mavi köpek sepeti açıldı!" : "";
-    toast("★ Seviye " + after + "!  +" + order.xp + " XP" + unlock, unlock ? 3600 : 2600);
+    toast("★ Seviye " + after + "!" + unlock, unlock ? 3600 : 2600);
     return;
   }
   chime(659, 880, 1046);
-  toast("+" + order.xp + " XP  +" + order.coins + " altın");
+  toast("+" + order.coins + " altın" + (order.countsForLevel ? " · ★+" + order.points : ""));
 }
 
 function duration(seconds) {
@@ -1482,7 +1665,7 @@ function drawHybrid(card, order) {
   card.className = "order special" + (order.producing ? " producing" : "") + (done ? " done" : ready ? " ready" : "");
   card.setAttribute("aria-label", "Melez siparişi, " + order.name + ". " + recipeLabel(order) +
     ". " + (done ? "Hazır, teslim et" : order.producing ? "Hazırlanıyor" : duration(order.seconds)) +
-    ". " + order.coins + " altın, " + order.xp + " XP.");
+    ". " + order.coins + " altın.");
   const art = document.createElement("span");
   art.className = "hybridFace";
   art.append(hybridPet(order));
@@ -1493,6 +1676,7 @@ function drawHybrid(card, order) {
   clock.dataset.slot = order.slot;
   clock.textContent = duration(order.seconds);
   if (done) strip.append("✓ Teslim et");
+  else if (ready) strip.append("✓ Birleştir", clock);
   else strip.append(order.producing ? "Hazırlanıyor" : parents(order), clock);
   if (order.producing && !done) {
     const bar = document.createElement("span");
@@ -1510,7 +1694,6 @@ function celebrate(order) {
   const label = document.createElement("strong");
   label.textContent = (order.first ? "Yeni keşif · " : "Teslim edildi · ") + order.name;
   const payout = rewardIcons(order, "payout");
-  payout.append("+" + order.xp + " XP");
   banner.replaceChildren(hybridPet(order), label, payout);
   banner.hidden = false;
   discoveryTimer = setTimeout(() => banner.hidden = true, 3300);
@@ -1583,17 +1766,49 @@ function sortOrders() {
 }
 
 function drawOrders() {
-  const {level,current,goal} = Tahta.progress(state.xp);
+  const {level,current,goal} = Tahta.waveProgress(state);
   const total = state.discovered + state.dogDiscovered + Object.keys(state.collection).length;
   $("count").textContent = total + (level >= Tahta.hybridLevel ? "/99" : Tahta.dogsUnlocked(state) ? "/18" : "/9");
+  $("album").dataset.badge = state.unclaimed?.length || "";
   $("album").setAttribute("aria-label", "Bahçem, " + total + " keşif. Albümü aç");
   $("level").textContent = level;
-  $("xpText").textContent = current + "/" + goal + " XP";
+  $("xpText").textContent = current + "/" + goal + " Sipariş";
   $("xpFill").style.width = (100 * current / goal) + "%";
-  $("rank").setAttribute("aria-label", "Seviye " + level + ", sonraki seviyeye " + (goal-current) + " XP");
+  $("rank").setAttribute("aria-label", "Seviye " + level + ", sonraki seviyeye " + (goal-current) + " sipariş");
   $("coins").textContent = compact.format(state.coins);
   $("gems").textContent = compact.format(state.gems);
   $("wallet").setAttribute("aria-label", state.coins + " altın, " + state.gems + " elmas");
+  const daily = Tahta.ensureDaily(state);
+  const dailyReady = Tahta.dailyQuests.filter(q => (daily[q.id] ?? 0) >= q.goal && !daily.claimed.includes(q.id)).length;
+  const dailyDone = daily.claimed.length;
+  dailyCard.className = "order dailyOrder" + (dailyReady ? " ready" : "");
+  dailyCard.setAttribute("aria-label", "Günlük görevler, " + dailyDone + "/" + Tahta.dailyQuests.length + " tamamlandı");
+  const dBadge = document.createElement("span");
+  dBadge.className = "prize";
+  dBadge.textContent = dailyReady ? "Ödül hazır!" : "Günlük";
+  const dIcon = document.createElement("span");
+  dIcon.className = "dailyIcon";
+  dIcon.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="5" y="7" width="26" height="24" rx="5" fill="#fffdf5" stroke="#2d7b68" stroke-width="2.6"/><path d="M5 14h26M12 4v5M24 4v5" stroke="#2d7b68" stroke-width="2.6" stroke-linecap="round"/><path d="M12 22l4 4 8-8" fill="none" stroke="#259865" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const dTicket = document.createElement("span");
+  dTicket.className = "ticket";
+  dTicket.textContent = dailyReady ? "✓ Ödül al" : dailyDone + "/" + Tahta.dailyQuests.length + " Görev";
+  dailyCard.replaceChildren(dBadge, dIcon, dTicket);
+  const gifts = state.gifts ?? [];
+  giftCard.hidden = !gifts.length;
+  if (gifts.length) {
+    const head = gifts[0];
+    giftCard.setAttribute("aria-label", "Seviye hediyesi: " + petName(head) + ". Tahtaya almak için dokun.");
+    const badge = document.createElement("span");
+    badge.className = "prize";
+    badge.textContent = gifts.length > 1 ? "Hediye ×" + gifts.length : "Hediye";
+    const group = document.createElement("span");
+    group.className = "orderPets";
+    group.append(pet(head));
+    const ticket = document.createElement("span");
+    ticket.className = "ticket";
+    ticket.textContent = "Tahtaya al";
+    giftCard.replaceChildren(badge, group, ticket);
+  }
   sortOrders();
   orderCards.forEach((card, slot) => {
     const order = Tahta.order(state, slot);
@@ -1606,7 +1821,7 @@ function drawOrders() {
     ticket.textContent = ready ? "✓ Teslim et" : petName(animal, true) + " " + progress;
     card.className = "order" + (animal < 0 ? " dogOrder" : "") + (ready ? " ready" : "");
     card.setAttribute("aria-label", "Sipariş " + (slot + 1) + ", " + petName(animal) + " " + progress +
-      ", " + order.coins + " altın, " + order.xp + " XP. " + (ready ? "Teslim et" : "Nasıl hazırlanır?"));
+      ", " + order.coins + " altın. " + (ready ? "Teslim et" : "Nasıl hazırlanır?"));
     const group = document.createElement("span");
     group.className = "orderPets";
     for (let i = 0; i < amount; i++) {
@@ -1755,7 +1970,13 @@ function tap(i) {
     if (selected !== null) return drop(selected, i);
     return toast("Kilidi açmak için " + petName(Tahta.lockedAt(state, i), true) + " sürükle.");
   }
-  if (isBasket(i)) return bringPet(piece(i));
+  if (isBasket(i)) {
+    if (selected === i) return bringPet(piece(i), i);
+    deselect();
+    selected = i;
+    piece(i).classList.add("mark");
+    return;
+  }
   if (selected === null) {
     if (!state.cells[i]) return;
     deselect();
@@ -1768,26 +1989,7 @@ function tap(i) {
 function drop(from, to) {
   deselect();
   const next = tryMove(from, to);
-  if (!next) {
-    if (Tahta.working(state,to)) return toast("Bu karede melez hazırlanıyor.");
-    if (Tahta.lockedAt(state,to)) return toast(Tahta.lockedVisible(state,to)
-      ? "Kilidi açmak için " + petName(Tahta.lockedAt(state,to), true) + " sürükle."
-      : "Önce yanındaki kilitli kareyi aç.");
-    if (Tahta.working(state,from) && from !== to && to >= 0) return toast("Melezi boş kareye taşı.");
-    if (isBasket(from) && from !== to && to >= 0) return toast("Sepeti boş kareye taşı.");
-    if (from !== to && to >= 0 && state.cells[to]) {
-      const n = state.cells[from];
-      if (n * state.cells[to] < 0) {
-        const order = Tahta.hybridOrder(state,Tahta.jobs(state).find(j=>j.startedAt===null) || Tahta.jobs(state)[0]);
-        if (!order) return toast("Sipariş olmadan melez oluşturamazsın.");
-        if (order.producing) return toast("Melez zaten hazırlanıyor.");
-        return toast("Bu sipariş için " + recipeLabel(order) + " gerekiyor.");
-      }
-      toast(Math.abs(n) === Tahta.max && state.cells[to] === n
-        ? petName(n) + " son seviyede." : "Yalnızca aynı tür ve seviyedeki hayvanlar birleşir.");
-    }
-    return;
-  }
+  if (!next) return;
   const target = state.cells[to] || Tahta.lockedAt(state, to);
   const started = state.cells[from] * target < 0;
   const discovery = next.discovered > state.discovered || next.dogDiscovered > state.dogDiscovered;
@@ -1910,7 +2112,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", () => { rail.scrollLeft = 0; refreshEnergy(); });
 window.addEventListener("pageshow", refreshProduction);
 
-function bringPet(button) {
+function bringPet(button, keepSelected = null) {
   if (panel || drag) return;
   deselect();
   const slot = Tahta.freeSlot(state);
@@ -1927,6 +2129,10 @@ function bringPet(button) {
   firstLayout = false;
   commit(next);
   draw();
+  if (keepSelected !== null) {
+    selected = keepSelected;
+    piece(keepSelected).classList.add("mark");
+  }
   tiles[slot].classList.add("new");
   button.classList.add("busy");
   chime(659, 880);
@@ -1951,14 +2157,24 @@ let albumTab = "cats", albumScroll = 0;
 function showCollection(add) {
   const hybrids = albumTab === "hybrids", dog = albumTab === "dogs";
   const unlocked = Tahta.dogsUnlocked(state);
+  const unclaimed = new Set(state.unclaimed ?? []);
+  const claim = (k, scroll) => {
+    const next = Tahta.claimDiscovery(state, k);
+    if (!next) return;
+    commit(next);
+    draw();
+    chime(659, 880, 1046);
+    openPanel("album", albumTab);
+    if (scroll !== undefined && $("hybridGrid")) $("hybridGrid").scrollTop = scroll;
+  };
   const tabs = add("div", "", "albumTabs");
-  for (const [key, label, progress] of [
-    ["cats", "Kediler", state.discovered + "/9"],
-    ["dogs", "Köpekler", state.dogDiscovered + "/9"],
-    ["hybrids", "Melezler", Object.keys(state.collection).length + "/81"]
+  for (const [key, label, progress, dot] of [
+    ["cats", "Kediler", state.discovered + "/9", [...unclaimed].some(k => k.startsWith("c"))],
+    ["dogs", "Köpekler", state.dogDiscovered + "/9", [...unclaimed].some(k => k.startsWith("d"))],
+    ["hybrids", "Melezler", Object.keys(state.collection).length + "/81", [...unclaimed].some(k => k.startsWith("hybrid_"))]
   ]) {
     const tab = document.createElement("button");
-    tab.append(label, document.createElement("br"), progress);
+    tab.append(label + (dot ? " •" : ""), document.createElement("br"), progress);
     tab.setAttribute("aria-pressed", key === albumTab);
     onTapButton(tab, () => openPanel("album", key));
     tabs.append(tab);
@@ -1969,19 +2185,21 @@ function showCollection(add) {
     grid.setAttribute("aria-label", "81 melez");
     for (const r of Tahta.recipes) {
       const locked = !state.collection[r.id];
+      const fresh = !locked && unclaimed.has(r.id);
       const entry = document.createElement("button");
-      entry.className = "entry" + (locked ? " locked" : "");
+      entry.className = "entry" + (locked ? " locked" : fresh ? " claimable" : "");
       entry.disabled = locked;
-      entry.setAttribute("aria-label", locked ? "Kilitli melez " + (r.index+1) : r.name);
-      entry.append(hybridPet(r, locked), locked ? "№ " + String(r.index+1).padStart(2,"0") : r.name);
+      entry.setAttribute("aria-label", locked ? "Kilitli melez " + (r.index+1) : fresh ? "Yeni keşfi aç, +1 enerji" : r.name);
+      entry.append(hybridPet(r, locked || fresh), locked ? "№ " + String(r.index+1).padStart(2,"0") : fresh ? "⚡+1 Aç" : r.name);
       // Geri dönüşü izleyen sentetik tıklama alttaki karakteri yeniden açmasın.
-      if (!locked) onTapButton(entry, () => {
+      if (fresh) onTapButton(entry, () => claim(r.id, grid.scrollTop));
+      else if (!locked) onTapButton(entry, () => {
         albumScroll = grid.scrollTop;
         openPanel("hybridDetail", r);
       });
       grid.append(entry);
     }
-    add("p", Tahta.progress(state.xp).level < Tahta.hybridLevel ?
+    add("p", Tahta.waveProgress(state).level < Tahta.hybridLevel ?
       "Melez siparişleri 5. seviyede açılır." : "Bir melezi incelemek için resmine dokun.", "sub");
     return;
   }
@@ -1990,10 +2208,13 @@ function showCollection(add) {
   for (let n = 1; n <= Tahta.max; n++) {
     const animal = dog ? -n : n;
     const locked = n > discovered;
+    const k = (dog ? "d" : "c") + n;
+    const fresh = !locked && unclaimed.has(k);
     const upcoming = n === discovered + 1 && (!dog || unlocked);
-    const entry = document.createElement("div");
-    entry.className = "entry" + (locked ? " locked" : "") + (upcoming ? " upcoming" : "");
-    entry.append(pet(animal, locked), locked ? (upcoming ? "Sıradaki" : "?") : petName(animal, true));
+    const entry = document.createElement(fresh ? "button" : "div");
+    entry.className = "entry" + (locked ? " locked" : "") + (upcoming ? " upcoming" : "") + (fresh ? " claimable" : "");
+    entry.append(pet(animal, locked || fresh), locked ? (upcoming ? "Sıradaki" : "?") : fresh ? "⚡+1 Aç" : petName(animal, true));
+    if (fresh) onTapButton(entry, () => claim(k));
     grid.append(entry);
   }
   if (dog && !unlocked) add("p", "Köpekler " + Tahta.dogLevel + ". seviyede açılır. Sipariş teslim ederek XP kazan.");
@@ -2030,9 +2251,9 @@ function openPanel(type, slot) {
   };
   if (type === "wallet") {
     $("title").textContent = "Siparişlerim";
-    const rank = Tahta.progress(state.xp);
-    add("p", "Seviye " + rank.level + " · " + state.xp + " toplam XP");
-    add("p", "Bir sonraki seviyeye " + (rank.goal-rank.current) + " XP kaldı. Sipariş teslim ederek XP kazan.", "sub");
+    const rank = Tahta.waveProgress(state);
+    add("p", "Seviye " + rank.level + " · " + rank.current + "/" + rank.goal + " sipariş");
+    add("p", "Bu seviyedeki tüm siparişler bitince yeni seviyeye geçersin.", "sub");
     add("p", "Teslim edilen sipariş sayısı");
     add("p", state.delivered.reduce((sum, n) => sum + n, Tahta.hybridCount(state)).toLocaleString("tr-TR"));
     add("p", state.coins.toLocaleString("tr-TR") + " altın · " + state.gems.toLocaleString("tr-TR") + " elmas");
@@ -2056,6 +2277,24 @@ function openPanel(type, slot) {
       }, state.gems >= cost ? "main" : "");
       if (state.gems < cost) btn.disabled = true;
     });
+    button("Tahtaya dön", closePanel);
+  } else if (type === "daily") {
+    $("title").textContent = "Günlük Görevler";
+    const daily = Tahta.ensureDaily(state);
+    for (const q of Tahta.dailyQuests) {
+      const val = Math.min(q.goal, daily[q.id] ?? 0);
+      const claimed = daily.claimed.includes(q.id);
+      const ready = val >= q.goal && !claimed;
+      const btn = button(q.label + " (" + val + "/" + q.goal + ") · " + (claimed ? "Alındı ✓" : q.text), () => {
+        const next = Tahta.claimDaily(state, q.id);
+        if (!next) return;
+        commit(next);
+        draw();
+        chime(659, 880, 1046);
+        openPanel("daily");
+      }, ready ? "main" : "");
+      if (!ready) btn.disabled = true;
+    }
     button("Tahtaya dön", closePanel);
   } else if (type === "order") {
     const order = Tahta.order(state, slot);
@@ -2123,13 +2362,13 @@ function openPanel(type, slot) {
     add("p", "Aynı tür ve seviyedeki iki hayvanı üst üste sürükle veya sırayla seç.");
     add("p", "5. seviyeden itibaren yalnızca mor kartın istediği kediyle köpek birleşir. Melez hazır olunca ödüller ve keşif otomatik kaydedilir.");
     add("p", "Köpekler " + Tahta.dogLevel + ". seviyede açılır. Mavi sepet Labrador, pembe örtülü sepet Uykucu getirir.");
-    add("p", "Sepetten gelen her yavru 1 enerji harcar. Enerjin dakikada 1 artar ve 100’de durur. Oyun kapalıyken de yenilenir.");
+    add("p", "Sepetten gelen her yavru 1 enerji harcar. Enerjin 2 dakikada 1 artar ve 100’de durur. Oyun kapalıyken de yenilenir.");
     add("p", "Sepetleri ve hayvanları boş karelere ücretsiz taşıyabilirsin. Birleştirmek de ücretsiz.");
-    add("p", "Yeşil siparişe dokunarak XP ve altın kazan. Teslim edilen hayvanlar tahtadan çıkar, albümde kalır.");
+    add("p", "Yeşil siparişe dokunarak altın kazan ve seviye atla. Teslim edilen hayvanlar tahtadan çıkar, albümde kalır.");
     button("Anladım", closePanel, "main");
   } else if (type === "reset") {
     $("title").textContent = "Baştan başlansın mı?";
-    add("p", "Tahtan, keşiflerin, siparişlerin, XP’n ve altınların silinecek. İki Uykucu ile yeniden başlayacaksın.");
+    add("p", "Tahtan, keşiflerin, siparişlerin ve altınların silinecek. İki Uykucu ile yeniden başlayacaksın.");
     button("Vazgeç", closePanel, "main");
     button("Sil ve yeniden başla", () => {
       const fresh = { ...Tahta.initial(), sound: state.sound };
