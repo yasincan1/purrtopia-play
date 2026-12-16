@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Purrtopia · Hesap Onay Paneli</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    background: linear-gradient(160deg, #f7ecd2, #e9f5dc); color: #5c3214;
+    min-height: 100vh; padding: 20px 14px 48px;
+  }
+  .wrap { max-width: 680px; margin: 0 auto }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: #fffdf5; border: 2px solid #8c5228; border-radius: 18px;
+    padding: 14px 18px; box-shadow: 0 6px 18px #5c32141a; margin-bottom: 18px;
+  }
+  header h1 { margin: 0; font-size: 20px }
+  .card {
+    background: #fffdf5; border: 2px solid #c89f72; border-radius: 18px;
+    padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 14px #5c321414;
+  }
+  h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 8px }
+  .badge {
+    background: #8c44c9; color: #fff; font-size: 12px; font-weight: 800;
+    padding: 2px 9px; border-radius: 99px;
+  }
+  .badge.wait { background: #d97706 }
+  .badge.ok { background: #259865 }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px; border-radius: 12px; background: #fbf3e0; border: 1px solid #e2c79d;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .row:last-child { margin-bottom: 0 }
+  .info { min-width: 180px; flex: 1 }
+  .user { font-weight: 800; font-size: 15px }
+  .meta { font-size: 12.5px; color: #8c5a34; margin-top: 2px }
+  .btns { display: flex; gap: 8px }
+  button {
+    border: none; border-radius: 10px; padding: 8px 14px; font-weight: 800;
+    font-size: 13px; cursor: pointer; transition: transform .08s, filter .12s;
+  }
+  button:active { transform: scale(.96) }
+  .btnOk { background: #259865; color: #fff }
+  .btnDel { background: #dc2626; color: #fff }
+  .btnSec { background: #e8d5b3; color: #5c3214 }
+  #loginBox {
+    max-width: 380px; margin: 48px auto; text-align: center;
+  }
+  input {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #b58454;
+    font-size: 16px; margin-bottom: 12px; outline: none;
+  }
+  input:focus { border-color: #259865 }
+  .msg { color: #b91c1c; font-weight: 700; font-size: 13px; margin: 6px 0 10px }
+  .empty { color: #966740; font-size: 14px; margin: 4px 0 }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox" class="card">
+    <h1>Purrtopia Onay Paneli</h1>
+    <p style="font-size:14px;color:#8c5a34">Yönetici şifresini gir</p>
+    <form id="pinForm">
+      <input id="pinInput" type="password" placeholder="Yönetici şifresi" required>
+      <div id="pinMsg" class="msg" hidden></div>
+      <button type="submit" class="btnOk" style="width:100%;padding:12px">Giriş Yap</button>
+    </form>
+  </div>
+
+  <div id="panel" hidden>
+    <header>
+      <h1>Purrtopia · Hesap Onay</h1>
+      <div class="btns">
+        <button id="refreshBtn" class="btnSec">Yenile</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>Onay Bekleyenler <span id="waitCount" class="badge wait">0</span></h2>
+      <div id="waitList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Onaylı Oyuncular <span id="okCount" class="badge ok">0</span></h2>
+      <div id="okList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Öneriler &amp; Bildirimler <span id="fbCount" class="badge">0</span></h2>
+      <div id="fbList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://dhnfcvbkibtewtkkfivs.supabase.co";
+const SB_KEY = "sb_publishable_513Vy9oztKFLXHZaRjeU3Q_OLmJgyXl";
+const PIN_KEY = "purrtopia.adminPin";
+try { localStorage.removeItem(PIN_KEY); } catch {}
+let pin = "";
+
+async function rpc(fn, body) {
+  const res = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+async function loadPlayers() {
+  const res = await rpc("admin_list_players", { p_pin: pin });
+  if (!res?.ok) {
+    pin = "";
+    document.getElementById("loginBox").hidden = false;
+    document.getElementById("panel").hidden = true;
+    const m = document.getElementById("pinMsg");
+    m.textContent = "Şifre hatalı.";
+    m.hidden = false;
+    return;
+  }
+  document.getElementById("pinInput").value = "";
+  document.getElementById("loginBox").hidden = true;
+  document.getElementById("panel").hidden = false;
+
+  const wait = res.players.filter(p => !p.approved);
+  const ok = res.players.filter(p => p.approved);
+  document.getElementById("waitCount").textContent = wait.length;
+  document.getElementById("okCount").textContent = ok.length;
+
+  const waitEl = document.getElementById("waitList");
+  waitEl.innerHTML = wait.length ? "" : '<p class="empty">Bekleyen talep yok.</p>';
+  for (const p of wait) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div class="info"><div class="user"></div><div class="meta"></div></div>';
+    row.querySelector(".user").textContent = "@" + p.username;
+    row.querySelector(".meta").textContent = p.email + ' · ' + fmtDate(p.created_at);
+    const btns = document.createElement("div");
+    btns.className = "btns";
+    const bOk = document.createElement("button");
+    bOk.className = "btnOk"; bOk.textContent = "✓ Onayla";
+    bOk.onclick = async () => { await rpc("admin_set_approved", { p_pin: pin, p_id: p.id, p_approved: true }); loadPlayers(); };
+    const bDel = document.createElement("button");
+    bDel.className = "btnDel"; bDel.textContent = "✕ Reddet";
+    bDel.onclick = async () => { if (confirm("@" + p.username + " silinsin mi?")) { await rpc("admin_delete_player", { p_pin: pin, p_id: p.id }); loadPlayers(); } };
+    btns.append(bOk, bDel);
+    row.append(btns);
+    waitEl.append(row);
+  }
+
+  const okEl = document.getElementById("okList");
+  okEl.innerHTML = ok.length ? "" : '<p class="empty">Henüz onaylı oyuncu yok.</p>';
+  for (const p of ok) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<div class="info"><div class="user"></div><div class="meta"></div></div>';
+    row.querySelector(".user").textContent = "@" + p.username;
+    row.querySelector(".meta").textContent = p.email + ' · Lv.' + p.level + ' · ' + p.coins + ' altın · Son kayıt: ' + fmtDate(p.updated_at);
+    const btns = document.createElement("div");
+    btns.className = "btns";
+    const bSusp = document.createElement("button");
+    bSusp.className = "btnSec"; bSusp.textContent = "Askıya Al";
+    bSusp.onclick = async () => { await rpc("admin_set_approved", { p_pin: pin, p_id: p.id, p_approved: false }); loadPlayers(); };
+    btns.append(bSusp);
+    row.append(btns);
+    okEl.append(row);
+  }
+
+  const fbRes = await rpc("admin_list_feedback", { p_pin: pin });
+  const items = fbRes?.ok ? fbRes.items : [];
+  document.getElementById("fbCount").textContent = items.length;
+  const fbEl = document.getElementById("fbList");
+  fbEl.innerHTML = items.length ? "" : '<p class="empty">Henüz öneri veya bildirim yok.</p>';
+  for (const f of items) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const info = document.createElement("div");
+    info.className = "info";
+    const u = document.createElement("div");
+    u.className = "user";
+    u.textContent = "@" + f.username + " · " + fmtDate(f.created_at);
+    const m = document.createElement("div");
+    m.className = "meta";
+    m.style.color = "#5c3214";
+    m.style.fontSize = "14px";
+    m.style.marginTop = "4px";
+    m.textContent = f.message;
+    info.append(u, m);
+    const bDel = document.createElement("button");
+    bDel.className = "btnDel";
+    bDel.textContent = "Sil";
+    bDel.onclick = async () => { await rpc("admin_delete_feedback", { p_pin: pin, p_id: f.id }); loadPlayers(); };
+    row.append(info, bDel);
+    fbEl.append(row);
+  }
+}
+
+document.getElementById("pinForm").onsubmit = e => {
+  e.preventDefault();
+  pin = document.getElementById("pinInput").value.trim();
+  loadPlayers();
+};
+document.getElementById("refreshBtn").onclick = loadPlayers;
+
+</script>
+</body>
+</html>
