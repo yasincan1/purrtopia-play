@@ -48,6 +48,16 @@
   .btnOk { background: #259865; color: #fff }
   .btnDel { background: #dc2626; color: #fff }
   .btnSec { background: #e8d5b3; color: #5c3214 }
+  .btnGift { background: #d97706; color: #fff }
+  .grantBar {
+    width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d6b685;
+  }
+  .grantBar input, .grantBar select {
+    width: auto; margin: 0; padding: 6px 8px; font-size: 13px; border-radius: 8px;
+    border: 1.5px solid #b58454; background: #fff; color: #5c3214;
+  }
+  .grantBar input { width: 88px }
   #loginBox {
     max-width: 380px; margin: 48px auto; text-align: center;
   }
@@ -169,11 +179,34 @@ async function loadPlayers() {
     row.querySelector(".meta").textContent = p.email + ' · Lv.' + p.level + ' · ' + p.coins + ' altın · Son kayıt: ' + fmtDate(p.updated_at);
     const btns = document.createElement("div");
     btns.className = "btns";
+    const bGift = document.createElement("button");
+    bGift.className = "btnGift"; bGift.textContent = "🎁 Ödül Ver";
     const bSusp = document.createElement("button");
     bSusp.className = "btnSec"; bSusp.textContent = "Askıya Al";
     bSusp.onclick = async () => { await rpc("admin_set_approved", { p_pin: pin, p_id: p.id, p_approved: false }); loadPlayers(); };
-    btns.append(bSusp);
+    btns.append(bGift, bSusp);
     row.append(btns);
+
+    const gBar = document.createElement("div");
+    gBar.className = "grantBar";
+    gBar.hidden = true;
+    gBar.innerHTML = '<input type="number" placeholder="+Altın" class="gCoins">' +
+      '<input type="number" placeholder="+Elmas" class="gGems">' +
+      '<select class="gGift"><option value="0">Hediye yok</option><option value="96">⚡ Enerji Sandığı</option><option value="86">💎 Elmas Sandığı</option><option value="99">⭐ Sepet Yükseltici</option></select>' +
+      '<input type="number" min="1" max="20" value="1" placeholder="Adet" class="gGiftCnt" style="width:68px">' +
+      '<button type="button" class="btnOk gSend">Gönder</button>';
+    bGift.onclick = () => { gBar.hidden = !gBar.hidden; };
+    gBar.querySelector(".gSend").onclick = async () => {
+      const c = parseInt(gBar.querySelector(".gCoins").value || "0", 10) || 0;
+      const g = parseInt(gBar.querySelector(".gGems").value || "0", 10) || 0;
+      const gift = parseInt(gBar.querySelector(".gGift").value || "0", 10) || 0;
+      const giftCnt = Math.max(1, Math.min(20, parseInt(gBar.querySelector(".gGiftCnt").value || "1", 10) || 1));
+      if (!c && !g && !gift) return alert("En az bir ödül seç veya miktar gir.");
+      const r = await rpc("admin_grant_player", { p_pin: pin, p_id: p.id, p_coins: c, p_gems: g, p_gift: gift, p_gift_count: giftCnt });
+      if (r?.ok) { alert("@" + p.username + " hesabına ödül gönderildi!"); loadPlayers(); }
+      else alert("Gönderilemedi (oyuncunun henüz kaydı olmayabilir).");
+    };
+    row.append(gBar);
     okEl.append(row);
   }
 

@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Purrtopia · Bahçem</title>
   <link rel="icon" href="assets/sepet-924017f16066.webp">
-  <link rel="stylesheet" href="assets/oyun-207bd3a29256.css">
-  <script defer src="assets/tahta-6a5ebfc6cfbb.js"></script>
+  <link rel="stylesheet" href="assets/oyun-afd56ca3bcf1.css">
+  <script defer src="assets/tahta-408f24e1f98c.js"></script>
   <script defer src="assets/melez-kareleri-ebd01fc92b92.js"></script>
-  <script defer src="assets/oyun-1a3517c66bd8.js"></script>
+  <script defer src="assets/oyun-9d2c28e9fe91.js"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -130,30 +130,57 @@
         <div id="emptyBoard" hidden>Yeni bir yavru için sepete dokun</div>
         <div id="toast" role="status" aria-live="polite" hidden></div>
       </div>
-      <div class="controls">
-        <button id="guide" hidden></button>
-        <button id="album" aria-label="Bahçem, albümü aç">
-          <svg class="book" viewBox="0 0 70 76"><use href="#kitap"/></svg>
-          <span id="count">1/9</span>
+      <div class="sideTools" aria-label="Hızlı araçlar">
+        <div class="sideGroup">
+          <button id="toolRank" class="toolBtn" aria-label="Sıralama tablosu">
+            <img src="assets/ui-leaderboard-5ba624c692f9.webp" alt="" aria-hidden="true">
+          </button>
+          <button id="toolLogin" class="toolBtn" aria-label="Günlük giriş takvimi">
+            <img src="assets/ui-login-039c5c42c9e7.webp" alt="" aria-hidden="true">
+          </button>
+        </div>
+        <button id="infoStrip" class="infoStrip" aria-live="polite"></button>
+        <button id="toolSort" class="toolBtn" aria-label="Tahtayı düzenle">
+          <img src="assets/ui-sort-ffeff9818ab3.webp" alt="" aria-hidden="true">
         </button>
-        <button id="sort" aria-label="Tahtayı düzenle">
+      </div>
+      <div class="controls navBar" role="navigation" aria-label="Alt menü">
+        <button id="guide" hidden></button>
+        <button id="sort" hidden aria-label="Tahtayı düzenle">
           <img class="sortArt" src="assets/ui-sort.png-eabf2bae591f.webp" alt="" aria-hidden="true">
           <span>Düzenle</span>
+        </button>
+        <button id="navTown" class="navBtn" aria-label="Kasaba">
+          <img src="assets/ui-town-a0546b918b25.webp" alt="" aria-hidden="true">
+          <span>Kasaba</span>
+        </button>
+        <button id="album" class="navBtn" aria-label="Bahçem, albümü aç">
+          <img src="assets/ui-album-36ac0cbf4d10.webp" alt="" aria-hidden="true">
+          <span>Bahçem</span>
+          <span id="count" hidden>1/9</span>
+        </button>
+        <button id="navQuests" class="navBtn" aria-label="Günlük görevler">
+          <img src="assets/ui-quests-cfaf142b7346.webp" alt="" aria-hidden="true">
+          <span>Görevler</span>
+        </button>
+        <button id="navShop" class="navBtn" aria-label="Enerji mağazası">
+          <img src="assets/ui-shop-e5bf79bd07d6.webp" alt="" aria-hidden="true">
+          <span>Mağaza</span>
         </button>
         <button id="spawn" class="basket">
           <img class="basketArt" src="assets/sepet-924017f16066.webp" draggable="false" alt="">
           <span class="action"></span>
-          <span class="cost" aria-hidden="true"><svg viewBox="0 0 32 44"><use href="#bolt"/></svg>1</span>
+          <span class="cost" aria-hidden="true"><i class="colRico energy"></i>1</span>
         </button>
         <button id="dogSpawn" class="basket" hidden>
           <img class="basketArt" src="assets/kopek-sepet-dbf2469d6d8a.webp" draggable="false" alt="">
           <span class="action"></span>
-          <span class="cost" aria-hidden="true"><svg viewBox="0 0 32 44"><use href="#bolt"/></svg>1</span>
+          <span class="cost" aria-hidden="true"><i class="colRico energy"></i>1</span>
         </button>
         <button id="mouseSpawn" class="basket" hidden>
           <img class="basketArt" src="assets/fare-sepet.png-78c610501457.webp" draggable="false" alt="">
           <span class="action"></span>
-          <span class="cost" aria-hidden="true"><svg viewBox="0 0 32 44"><use href="#bolt"/></svg>1</span>
+          <span class="cost" aria-hidden="true"><i class="colRico energy"></i>1</span>
         </button>
       </div>
     </div>
@@ -176,7 +203,7 @@
     </div>
     <div id="authGate" hidden>
       <div class="authCard">
-        <h2>Purrtopia <span class="verTag">Beta 0.1.2.1</span></h2>
+        <h2>Purrtopia <span class="verTag">Beta 0.2.0</span></h2>
         <div class="authTabs">
           <button type="button" id="tabLogin" aria-pressed="true">Giriş Yap</button>
           <button type="button" id="tabRegister" aria-pressed="false">Hesap Oluştur</button>
