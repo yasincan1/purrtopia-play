@@ -8,11 +8,12 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Purrtopia · Bahçem</title>
   <link rel="icon" href="assets/sepet-924017f16066.webp">
-  <link rel="stylesheet" href="assets/oyun-cafd0f095469.css">
-  <script defer src="assets/tahta-ab2b1443c530.js"></script>
+  <link rel="stylesheet" href="assets/oyun-115af4030ae9.css">
+  <script defer src="assets/tavsan-tarifler-9028940c38f2.js"></script>
+  <script defer src="assets/tahta-17a3d7c513a8.js"></script>
   <script defer src="assets/melez-kareleri-a5a30c77cc3e.js"></script>
   <script defer src="assets/grid-kirpma-a98dd8dd6e9c.js"></script>
-  <script defer src="assets/oyun-462f798b6f38.js"></script>
+  <script defer src="assets/oyun-46c713a2aac2.js"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -85,27 +86,7 @@
         <b id="level"></b>
         <span id="xpPaws" class="pawTrack" aria-hidden="true"></span>
       </button>
-      <svg class="wordmark" viewBox="0 0 320 112" role="img" aria-label="Purrtopia">
-        <defs>
-          <linearGradient id="honey" x2="0" y2="1">
-            <stop stop-color="#fff6a1"/><stop offset=".48" stop-color="#ffcf5b"/><stop offset="1" stop-color="#ff9943"/>
-          </linearGradient>
-          <path id="arch" d="M18 87Q156 47 304 80" fill="none"/>
-          <text id="name" font-family="Nunito, sans-serif" font-size="68" font-weight="1000" letter-spacing="-3">
-            <textPath href="#arch" textLength="284" lengthAdjust="spacingAndGlyphs">Purrtopia</textPath>
-          </text>
-        </defs>
-        <g stroke-linejoin="round" paint-order="stroke fill">
-          <use href="#name" stroke="#713823" stroke-width="17" fill="#713823" y="5"/>
-          <use href="#name" stroke="#773b27" stroke-width="16" fill="#773b27"/>
-          <use href="#name" stroke="#fff9de" stroke-width="10" fill="#fff9de"/>
-          <use href="#name" stroke="#b25324" stroke-width="3.5" fill="url(#honey)"/>
-        </g>
-        <g transform="translate(222 0) rotate(12 14 13)">
-          <use href="#pati" width="31" height="29" fill="#773b27" stroke="#773b27" stroke-width="12"/>
-          <use href="#pati" width="31" height="29" fill="#ff8f8c" stroke="#fff7dc" stroke-width="5" paint-order="stroke"/>
-        </g>
-      </svg>
+      <img class="wordmark" src="assets/purrtopia-logo-364b8419452b.webp" alt="Purrtopia">
       <button id="wallet" aria-label="Sipariş ödülleri">
         <span><img class="hdrIcon coin" src="assets/ui-coin.png-912899616bb9.webp" alt="" aria-hidden="true"><b id="coins">0</b></span>
         <span><img class="hdrIcon gem" src="assets/ui-gem.png-b11ae9def307.webp" alt="" aria-hidden="true"><b id="gems">1000</b></span>
@@ -182,67 +163,107 @@
           <span class="action"></span>
           <span class="cost" aria-hidden="true"><i class="colRico energy"></i>1</span>
         </button>
+        <button id="rabbitSpawn" class="basket" hidden>
+          <img class="basketArt" src="assets/rabbit-1-09450ffceaed.webp" draggable="false" alt="">
+          <span class="action"></span>
+          <span class="cost" aria-hidden="true"><i class="colRico energy"></i>1</span>
+        </button>
       </div>
     </div>
     <div id="discovery" role="status" aria-live="polite" hidden></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
-    <div id="townView" hidden>
+    <section id="townView" hidden aria-label="Kasabam">
+      <svg class="defs" aria-hidden="true" width="0" height="0"><defs>
+        <symbol id="townStar" viewBox="0 0 24 24"><path d="M11 2Q12 0 13 2L16 8L22 9Q24 9 22 11L17.8 15.5L19 22L12 19L5 22L6.2 15.5L2 11Q0 9 2 9L8 8Z" fill="currentColor" stroke="#ab692c" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 10L12 5" stroke="white" stroke-width="2" stroke-linecap="round"/></symbol>
+      </defs></svg>
       <div class="townHeader">
         <div class="townBar">
-          <button id="townBack" class="townBtn">← Tahta</button>
-          <strong class="townTitle">Purrtopia Kasabası</strong>
-          <span class="townCoins"><svg aria-hidden="true" viewBox="0 0 36 36"><use href="#coin"/></svg><b id="townCoins">0</b></span>
+          <button id="townBack" class="townBtn" aria-label="Tahtaya dön">‹ Tahta</button>
+          <button id="townAtlas" class="townTitle" aria-label="Bölgeleri göster">
+            <small id="townPage"></small><strong id="townRegionInfo"></strong>
+          </button>
+          <span class="townCoins"><svg aria-hidden="true" viewBox="0 0 36 36"><use href="#coin"/></svg><b id="townCoins"></b></span>
         </div>
         <div class="townHud">
           <button id="townPrev" class="townNav" aria-label="Önceki bölge">‹</button>
-          <span id="townRegionInfo">1. Pati Köyü · 0/9</span>
+          <button id="townProgress" aria-label="Bölge ilerlemesi ve ödüller"></button>
           <button id="townNext" class="townNav" aria-label="Sonraki bölge">›</button>
-          <span id="townTotalInfo">0/81 Bina</span>
         </div>
       </div>
       <div id="townStage"></div>
-    </div>
+      <div id="townDetails">
+        <div class="townSummary"><div id="townPortrait"></div><div>
+          <div class="lotHeading"><h2 id="townName"></h2><span id="townStars"></span></div>
+          <div id="townHint" aria-live="polite"></div></div></div>
+        <div class="townActions"><button id="townExtra" hidden></button><button id="townAction"></button></div>
+      </div>
+      <dialog id="townSheet" aria-labelledby="townSheetTitle">
+        <div class="sheetTitle"><h2 id="townSheetTitle"></h2><button id="townClose" aria-label="Kapat">×</button></div>
+        <div id="townChoices"></div>
+      </dialog>
+    </section>
     <div id="authGate" hidden>
-      <div class="authWrap">
-        <div class="authBrand">
-          <svg viewBox="0 0 320 112" role="img" aria-label="Purrtopia">
-            <defs>
-              <linearGradient id="honeyAuth" x2="0" y2="1">
-                <stop stop-color="#fff6a1"/><stop offset=".48" stop-color="#ffcf5b"/><stop offset="1" stop-color="#ff9943"/>
-              </linearGradient>
-              <path id="archAuth" d="M18 87Q156 47 304 80" fill="none"/>
-              <text id="nameAuth" font-family="Nunito, sans-serif" font-size="68" font-weight="1000" letter-spacing="-3">
-                <textPath href="#archAuth" textLength="284" lengthAdjust="spacingAndGlyphs">Purrtopia</textPath>
-              </text>
-            </defs>
-            <g stroke-linejoin="round" paint-order="stroke fill">
-              <use href="#nameAuth" stroke="#713823" stroke-width="17" fill="#713823" y="5"/>
-              <use href="#nameAuth" stroke="#773b27" stroke-width="16" fill="#773b27"/>
-              <use href="#nameAuth" stroke="#fff9de" stroke-width="10" fill="#fff9de"/>
-              <use href="#nameAuth" stroke="#b25324" stroke-width="3.5" fill="url(#honeyAuth)"/>
-            </g>
-            <g transform="translate(222 0) rotate(12 14 13)">
-              <use href="#pati" width="31" height="29" fill="#773b27" stroke="#773b27" stroke-width="12"/>
-              <use href="#pati" width="31" height="29" fill="#ff8f8c" stroke="#fff7dc" stroke-width="5" paint-order="stroke"/>
-            </g>
-          </svg>
-          <span class="verTag">Beta 0.3.7.2</span>
+      <div class="titleBgWrap" aria-hidden="true">
+        <img class="titleBg" src="assets/bahce-d76a7ff250c9.webp" alt="">
+      </div>
+      <div class="titleRays" aria-hidden="true"></div>
+      <div class="titleAtmo" aria-hidden="true"></div>
+      <div class="titleBubbles titleBubblesFar" id="titleBubblesFar" aria-hidden="true"></div>
+      <div class="titleBubbles titleBubblesMid" id="titleBubbles" aria-hidden="true"></div>
+      <div class="titlePetals" id="titlePetals" aria-hidden="true"></div>
+      <div class="titleSparkles" aria-hidden="true">
+        <svg class="titleSpark s1" viewBox="0 0 24 24"><path fill="#fff8b0" d="M12 1l2.8 7.7L22.5 12l-7.7 2.8L12 23l-2.8-8.2L1.5 12l7.7-3.3z"/></svg>
+        <svg class="titleSpark s2" viewBox="0 0 24 24"><path fill="#fff8b0" d="M12 1l2.8 7.7L22.5 12l-7.7 2.8L12 23l-2.8-8.2L1.5 12l7.7-3.3z"/></svg>
+        <svg class="titleSpark s3" viewBox="0 0 24 24"><path fill="#fff8b0" d="M12 1l2.8 7.7L22.5 12l-7.7 2.8L12 23l-2.8-8.2L1.5 12l7.7-3.3z"/></svg>
+      </div>
+      <div class="titleBrand">
+        <div class="titleLogoStage">
+          <img class="titleLogo" src="assets/purrtopia-logo-364b8419452b.webp" alt="Purrtopia">
+          <span class="titleLogoGlint" aria-hidden="true"></span>
         </div>
-        <img class="authHero" src="assets/welcome-d239c0d0e4dd.webp" alt="Mila ve Dudu seni bekliyor" decoding="async">
-        <div class="authCard">
-          <p class="authSub">Mila ve Dudu bahçede seni bekliyor!</p>
-          <div class="authTabs">
-            <button type="button" id="tabLogin" aria-pressed="true">Giriş Yap</button>
-            <button type="button" id="tabRegister" aria-pressed="false">Hesap Oluştur</button>
-          </div>
-          <form id="authForm">
-            <input id="authUser" type="text" placeholder="Kullanıcı adı" autocomplete="username" maxlength="20" required>
-            <input id="authEmail" type="email" placeholder="E-posta adresi" autocomplete="email" hidden>
-            <p id="authMsg" class="authMsg" hidden></p>
-            <button type="submit" id="authSubmit" class="choice main">Oyuna Gir</button>
-          </form>
+        <div class="verTagWrap">
+          <span class="verTag">Beta 0.8.0</span>
         </div>
       </div>
+      <div class="titleDock">
+        <div class="titlePlayStage">
+          <div class="titleHeroAnchor sleeping" id="titleHeroAnchor">
+            <img class="titleHeroSleep" src="assets/welcome-sleep-61d7a2aabfc6.webp" alt="Mila ve Dudu bahçede uyuyor">
+            <div class="titleHeroPoof" aria-hidden="true"></div>
+            <span class="titleSleepZzz" aria-hidden="true">
+              <i class="z1">z</i><i class="z2">Z</i><i class="z3">z</i>
+            </span>
+          </div>
+          <button type="button" id="titlePlayBtn" class="titlePlayBtn">
+            <span class="titlePlayFill" id="titlePlayFill" aria-hidden="true"></span>
+            <span class="titlePlayShine" aria-hidden="true"></span>
+            <span class="titlePlayLbl">
+              <span id="titlePlayText">OYNA</span>
+            </span>
+          </button>
+          <span class="titleButtonGrip" aria-hidden="true"></span>
+          <img class="titlePlayCornerArt" src="assets/ui-btn-leaf-88e4bc0f1954.webp" alt="" aria-hidden="true">
+        </div>
+        <div class="titleSubActions">
+          <button type="button" id="titleGoogleBtn" class="titleGoogleBtn">
+            <svg class="gIco" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.83z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.27a12 12 0 0 0 0 10.8l4.01-3.1z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.1C6.23 6.86 8.88 4.75 12 4.75z"/>
+            </svg>
+            <span id="titleGoogleText">Google ile devam et</span>
+          </button>
+          <div id="titleUserBadge" class="titleUserBadge" hidden></div>
+          <p id="authMsg" class="authMsg titleMsg" hidden></p>
+          <div class="titleFoot">
+            <button type="button" id="titlePrivacyBtn">Gizlilik &amp; Beta Kuralları</button>
+            <span aria-hidden="true"> · </span>
+            <span>Beta 0.4.0</span>
+          </div>
+        </div>
+      </div>
+      <div class="titleBubbles titleBubblesNear" id="titleBubblesNear" aria-hidden="true"></div>
     </div>
     <div id="layer" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="title">
